@@ -1,0 +1,122 @@
+name: Build wine+ packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            distro: ubuntu
+          - os: fedora-latest
+            distro: fedora
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies (Ubuntu/Debian)
+        if: matrix.distro == 'ubuntu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-gobject gtk4 wine mksquashfs
+          # Download appimagetool
+          curl -sL -o appimagetool https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+
+      - name: Install dependencies (Fedora/RPM)
+        if: matrix.distro == 'fedora'
+        run: |
+          sudo dnf install -y python3 python3-gobject gtk4 wine rpm-build mksquashfs
+          curl -sL -o appimagetool https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+
+      - name: Build AppImage
+        run: |
+          mkdir -p packaging/appdir/usr/bin packaging/appdir/usr/share/applications packaging/appdir/usr/share/icons/hicolor/{16x16,32x32,48x48,64x64,128x128,256x256,512x512,scalable}/apps
+          cp wine packaging/appdir/usr/bin/wine+
+          chmod +x packaging/appdir/usr/bin/wine+
+          cp -r wine_plus/* packaging/appdir/usr/bin/wine_plus/
+          cat > packaging/appdir/AppRun << 'APPEOF'
+#!/bin/bash
+cd "$(dirname "$0")"
+export PATH="./usr/bin:$PATH"
+export PYTHONPATH="./usr/bin:$PYTHONPATH"
+exec ./usr/bin/wine+ "$@"
+APPEOF
+          chmod +x packaging/appdir/AppRun
+          cp packaging/desktop/wine-plus.desktop packaging/appdir/usr/share/applications/
+          cp packaging/icons/wine-plus.png packaging/appdir/wine-plus.png
+          for size in 16x16 32x32 48x48 64x64 128x128 256x256 512x512 scalable; do
+            cp packaging/icons/wine-plus-${size}.png packaging/appdir/usr/share/icons/hicolor/${size}/apps/ 2>/dev/null || true
+          done
+          cp packaging/icons/index.theme packaging/appdir/usr/share/icons/hicolor/ 2>/dev/null || true
+          ./appimagetool --no-appstream packaging/appdir wine-plus-${{ github.ref_name }}-x86_64.AppImage
+
+      - name: Build RPM (Fedora)
+        if: matrix.distro == 'fedora'
+        run: |
+          mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          cp packaging/rpm/wine-plus.spec ~/rpmbuild/SPECS/
+          tar czf ~/rpmbuild/SOURCES/wine-plus-${{ github.ref_name }}.tar.gz wine wine_plus packaging
+          rpmbuild -ba ~/rpmbuild/SPECS/wine-plus.spec
+          cp ~/rpmbuild/RPMS/noarch/wine-plus-*.noarch.rpm ./wine-plus-${{ github.ref_name }}-x86_64.rpm
+
+      - name: Build DEB (Ubuntu)
+        if: matrix.distro == 'ubuntu'
+        run: |
+          # Install dpkg-dev for deb building
+          sudo apt-get install -y dpkg-dev
+          mkdir -p packaging/deb/build/DEBIAN packaging/deb/build/usr/bin packaging/deb/build/usr/share/applications packaging/deb/build/usr/share/icons/hicolor/{16x16,32x32,48x48,64x64,128x128,256x256,512x512,scalable}/apps packaging/deb/build/usr/bin/wine_plus
+          cp wine packaging/deb/build/usr/bin/wine+
+          chmod +x packaging/deb/build/usr/bin/wine+
+          cp -r wine_plus/* packaging/deb/build/usr/bin/wine_plus/
+          cp packaging/desktop/wine-plus.desktop packaging/deb/build/usr/share/applications/
+          cp packaging/icons/wine-plus.png packaging/deb/build/usr/share/icons/hicolor/256x256/apps/
+          for size in 16x16 32x32 48x48 64x64 128x128 256x256 512x512 scalable; do
+            cp packaging/icons/wine-plus-${size}.png packaging/deb/build/usr/share/icons/hicolor/${size}/apps/ 2>/dev/null || true
+          done
+          cp packaging/icons/index.theme packaging/deb/build/usr/share/icons/hicolor/ 2>/dev/null || true
+          cat > packaging/deb/build/DEBIAN/control << 'DEBEOF'
+Package: wine-plus
+Version: ${{ github.ref_name }}
+Section: x11
+Priority: optional
+Architecture: all
+Depends: python3, python3-gobject, wine
+Maintainer: wine+ <wine+@localhost>
+Description: Windows emulator launcher - Wine, Proton and UMU
+DEBEOF
+          echo "2.0" > packaging/deb/build/DEBIAN/debian-binary
+          cd packaging/deb/build
+          tar czf control.tar.gz -C DEBIAN control debian-binary
+          tar czf data.tar.gz --exclude=DEBIAN usr
+          ar r wine-plus_${{ github.ref_name }}_all.deb debian-binary control.tar.gz data.tar.gz
+          cd ../..
+          cp packaging/deb/build/wine-plus_${{ github.ref_name }}_all.deb ./wine-plus-${{ github.ref_name }}_all.deb
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wine-plus-packages-${{ matrix.distro }}
+          path: |
+            wine-plus-*-x86_64.AppImage
+            wine-plus-*.rpm
+            wine-plus-*.deb
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            wine-plus-*-x86_64.AppImage
+            wine-plus-*.rpm
+            wine-plus-*.deb
+          generate_release_notes: true

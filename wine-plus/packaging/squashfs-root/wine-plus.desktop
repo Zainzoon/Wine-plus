@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=wine+
+GenericName=Windows Emulator
+Comment=Launch Windows .exe applications with Wine, Proton or UMU
+Exec=/home/zain/wine-plus/wine %f
+Icon=wine-plus
+Terminal=false
+Type=Application
+MimeType=application/x-ms-dos-executable;
+Categories=Game;Emulator;
+NoDisplay=false
+X-GNOME-UsesNotifications=true

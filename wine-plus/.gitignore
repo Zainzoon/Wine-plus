@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.AppImage
+*.rpm
+*.deb
+*.squashfs
+*.tar.gz
+rpmbuild/
+packaging/appdir/
+packaging/deb/build/
+squashfs-root/
+*.wine*
+.wineplus/
+__pycache__/

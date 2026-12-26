@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""wine+ — launch Windows .exe apps with Wine, Proton or UMU."""
+import os
+import sys
+
+# Find the wine_plus module (installed location or source dir)
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Possible module locations:
+# 1. Source dir: /path/to/wine-plus/wine_plus/
+# 2. System install: /usr/bin/wine_plus/
+# 3. System install: /usr/share/wineplus/wine_plus/
+# 4. Local install: ~/.local/bin/wine_plus/
+MODULE_DIRS = [
+    os.path.join(APP_DIR, "wine_plus"),
+    os.path.join(APP_DIR, "..", "share", "wineplus", "wine_plus"),
+    os.path.join(APP_DIR, "wine_plus"),
+]
+
+for d in MODULE_DIRS:
+    d = os.path.abspath(d)
+    if os.path.isdir(d) and os.path.exists(os.path.join(d, "__init__.py")):
+        sys.path.insert(0, os.path.dirname(d))
+        break
+else:
+    # Fallback: add current dir
+    sys.path.insert(0, APP_DIR)
+
+from wine_plus.app import main
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

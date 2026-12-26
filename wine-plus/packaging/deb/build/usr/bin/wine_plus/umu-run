@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""umu-run — UMU-compatible launcher for wine+.
+
+UMU (Universal Media Unlocker / Collabora UMU) launches Windows games using
+Proton or Wine outside of Steam. Since UMU isn't publicly redistributable as a
+simple download, this wrapper provides the same interface: it detects an
+available Proton/Wine runtime, sets up the compatibility environment, and
+executes the Windows .exe.
+
+Usage:
+    umu-run <path-to-.exe> [args...]
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+
+
+def find_proton() -> str | None:
+    import glob
+    # Check PATH first
+    p = shutil.which("proton")
+    if p:
+        return p
+    # Glob for Steam Proton compatibility tools
+    for pat in ("~/.steam/root/compatibilitytools.d/*/proton",
+                "~/.local/share/Steam/compatibilitytools.d/*/proton"):
+        matches = glob.glob(os.path.expanduser(pat))
+        if matches:
+            return sorted(matches)[-1]
+    return None
+
+
+def find_wine() -> str | None:
+    return shutil.which("wine") or shutil.which("wine64")
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print("Usage: umu-run <path-to-.exe> [args...]", file=sys.stderr)
+        return 1
+
+    exe_path = os.path.abspath(argv[0])
+    extra = argv[1:]
+
+    if not os.path.isfile(exe_path):
+        print(f"umu-run: not a file: {exe_path}", file=sys.stderr)
+        return 1
+
+    prefix = os.path.expanduser("~/.wineplus/umu")
+    os.makedirs(prefix, exist_ok=True)
+
+    env = os.environ.copy()
+    env["UMU_ID"] = os.path.splitext(os.path.basename(exe_path))[0]
+    env["WINEPREFIX"] = prefix
+    env.setdefault("WINEARCH", "win64")
+    env["STEAM_COMPAT_DATA_PATH"] = prefix
+    env["STEAM_COMPAT_INSTALL_PATH"] = os.path.dirname(exe_path)
+    # Proton needs to know where Steam is installed.
+    env.setdefault("STEAM_COMPAT_CLIENT_INSTALL_PATH",
+                   os.path.expanduser("~/.steam/root"))
+    env["WINEDEBUG"] = "-all"
+
+    # Prefer Proton if available, otherwise Wine.
+    proton = find_proton()
+    wine = find_wine()
+
+    if proton:
+        cmd = [proton, "run", exe_path] + extra
+        print(f"[umu-run] using Proton: {proton}", file=sys.stderr)
+    elif wine:
+        cmd = [wine, exe_path] + extra
+        print(f"[umu-run] using Wine: {wine}", file=sys.stderr)
+    else:
+        print(
+            "umu-run: no Proton or Wine found. Install wine or proton first.",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(f"[umu-run] {' '.join(cmd)}", file=sys.stderr)
+    proc = subprocess.run(cmd, env=env)
+    return proc.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

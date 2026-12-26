@@ -1,0 +1,6 @@
+#!/bin/bash
+# AppRun - Entry point for wine+ AppImage
+cd "$(dirname "$0")"
+export PATH="./usr/bin:$PATH"
+export PYTHONPATH="./usr/bin:$PYTHONPATH"
+exec ./usr/bin/wine+ "$@"

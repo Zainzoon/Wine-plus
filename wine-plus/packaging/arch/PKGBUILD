@@ -1,0 +1,40 @@
+# Maintainer: wine+ <wine+@localhost>
+pkgname=wine-plus
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Windows emulator launcher - Wine, Proton and UMU"
+arch=('any')
+url="https://github.com/zain/wine-plus"
+license=('MIT')
+depends=('python' 'python-gobject' 'gtk4' 'wine')
+makedepends=()
+optdepends=('proton-ge-custom: GE-Proton runtime'
+            'umu: UMU runtime')
+source=("wine-plus-${pkgver}.tar.gz::https://github.com/zain/wine-plus/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+    cd "${srcdir}/wine-plus-${pkgver}"
+
+    # Install launcher
+    install -Dm755 wine "${pkgdir}/usr/bin/wine+"
+
+    # Install Python module (must be in /usr/bin/wine_plus/ so launcher finds it)
+    install -d "${pkgdir}/usr/bin/wine_plus/"
+    cp -r wine_plus/* "${pkgdir}/usr/bin/wine_plus/"
+    chmod -R 755 "${pkgdir}/usr/bin/wine_plus/"
+
+    # Install .desktop file
+    install -Dm644 packaging/desktop/wine-plus.desktop \
+        "${pkgdir}/usr/share/applications/wine-plus.desktop"
+
+    # Install icons
+    for size in 16x16 32x32 48x48 64x64 128x128 256x256 512x512 scalable; do
+        install -Dm644 "packaging/icons/wine-plus-${size}.png" \
+            "${pkgdir}/usr/share/icons/hicolor/${size}/apps/wine-plus.png" 2>/dev/null || true
+    done
+    install -Dm644 packaging/icons/wine-plus-scalable.png \
+        "${pkgdir}/usr/share/icons/hicolor/scalable/apps/wine-plus.png" 2>/dev/null || true
+    install -Dm644 packaging/icons/index.theme \
+        "${pkgdir}/usr/share/icons/hicolor/index.theme" 2>/dev/null || true
+}

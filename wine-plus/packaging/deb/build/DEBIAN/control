@@ -1,0 +1,18 @@
+Package: wine-plus
+Version: 1.0.0
+Section: x11
+Priority: optional
+Architecture: all
+Depends: python3, python3-gobject, wine
+Maintainer: wine+ <wine+@localhost>
+Description: Windows emulator launcher - Wine, Proton and UMU
+ wine+ is a desktop launcher for Windows .exe applications on Linux.
+ It runs them through Wine, Proton, or UMU, with isolated bottles
+ (Wine prefixes) and a store to install more emulator runtimes.
+ .
+ Features:
+  - Launcher: pick a .exe, choose a runtime (Wine / Proton / UMU) and a bottle, then run
+  - Bottles: isolated Windows prefixes stored in ~/.local/share/wineplus/bottles/
+  - Store: download and install additional Wine/Proton/UMU runtimes
+  - Installed apps: register setup.exe-installed programs with .desktop files
+  - Open with: right-click any .exe -> Open with -> wine+
