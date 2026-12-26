@@ -1,138 +1,155 @@
-# wine+
+# wine+ — Windows Emulator for Linux
 
-**wine+** is a Windows emulator launcher for Linux. It runs Windows `.exe` applications through **Wine**, **Proton**, or **UMU** — with isolated bottles, a runtime store, and one-click "Open with" integration.
+**wine+** is a desktop launcher for Windows `.exe` applications on Linux. It runs them through **Wine**, **Proton**, **UMU**, or direct DLL injection — with isolated bottles, a runtime store, and one-click "Open with" integration.
 
-## Features
+---
+
+## 🚀 Quick Start
+
+### Extract & Run
+```bash
+cd ~/Downloads
+unzip wine-plus.zip
+cd wine-plus
+chmod +x wine install.sh
+```
+
+### Direct Launch (no GUI)
+```bash
+./wine /path/to/game.exe
+```
+
+### GUI Launcher
+```bash
+./wine --gui
+```
+
+### Download All Runtimes + Components
+```bash
+./wine downloadall
+```
+
+---
+
+## 📦 What's Included
+
+| File/Folder | Purpose |
+|-------------|---------|
+| `wine` | Launcher executable — run `.exe`, `.bat`, `.cmd`, `.msi` files |
+| `install.sh` | Universal installer for any Linux distro |
+| `wine_plus/` | Python application module (9 files) |
+| `packaging/` | AppImage, RPM, DEB, Arch PKGBUILD build files |
+| `README.md` | This documentation |
+
+---
+
+## 🎯 Features
 
 | Feature | Description |
 |---------|-------------|
-| 🍷 **One-click .exe launch** | Right-click any `.exe` → *Open with ▸ wine+* → it just runs. No GUI, no clicking. |
-| 🎮 **Multiple backends** | Wine, Proton, GE-Proton, Wine-GE, and UMU — all detected and ready to use. |
-| 🔀 **Run ALL emulators on ONE exe** | Combined mode launches a single `.exe` powered by Wine + Proton + UMU together (one process, merged environment). |
-| 🍾 **Bottles** | Isolated Windows prefixes (WINEPREFIX) stored in `~/.local/share/wineplus/bottles/`. Keep games separate and clean. |
-| 🛒 **Store** | Download and install additional runtimes (GE-Proton, Wine-GE, UMU) from GitHub releases — all in parallel. |
-| ☁️ **Pretend as Steam Proton** | Makes `.exe` files believe they're running under Steam's Proton layer. Includes a `proton` shim so Steam uses wine+ instead of real Proton. |
-| 💾 **Settings persist** | Default backend, selected bottle, prefix paths, and checkbox states save automatically. |
+| **One-click .exe launch** | Right-click any `.exe` → *Open with ▸ wine+* |
+| **Multiple backends** | Wine, Proton, GE-Proton, Wine-GE, UMU |
+| **Run ALL emulators on ONE exe** | Combined mode launches one `.exe` under all backends simultaneously |
+| **Bottles** | Isolated Windows prefixes (`~/.wineplus/bottles/`) |
+| **Store** | Download runtimes (GE-Proton, Wine-GE, UMU) in parallel |
+| **Fast downloads** | 2-connection parallel downloading |
+| **Download bar** | Real-time progress bar in the Store GUI |
+| **`wine+ downloadall`** | Download everything in one command |
+| **DirectX 9.0c DLLs** | 39 DLLs placed directly — no installer needed |
+| **VC++ DLLs** | 11 DLLs placed directly — no installer needed |
+| **.NET support** | Via winetricks (`wine+ downloadall`) |
+| **Pretend as Steam Proton** | Makes apps think they run under Steam Proton |
+| **Script & MSI support** | `.bat`/`.cmd` via `cmd /c`, `.msi` via `msiexec` |
+| **Auto screen resolution** | Window sizes to 90% of your screen |
+| **Settings persist** | Backend, bottle, prefixes saved automatically |
 
-## Quick Start
+---
 
-### Direct launch (no GUI)
-```bash
-wine+ /path/to/game.exe
-```
+## 🛠 Installation
 
-### GUI launcher
-```bash
-wine+ --gui
-```
-Open the **Store** tab to install runtimes, or the **Launcher** tab to pick a backend, bottle, and run your `.exe`.
-
-## Installation
-
-### AppImage (any distro, portable)
-```bash
-chmod +x wine-plus-x86_64.AppImage
-./wine-plus-x86_64.AppImage
-```
-
-### RPM (Fedora, RHEL, CentOS, openSUSE)
-```bash
-sudo rpm -i wine-plus-1.0.0-1.fc44.noarch.rpm
-# or
-sudo dnf install wine-plus-1.0.0-1.fc44.noarch.rpm
-```
-
-### DEB (Debian, Ubuntu, Mint, Pop!_OS)
-```bash
-sudo dpkg -i wine-plus_1.0.0_all.deb
-# or
-sudo apt install ./wine-plus_1.0.0_all.deb
-```
-
-### Arch Linux
-```bash
-cd packaging/arch
-makepkg -si
-```
-
-### Universal installer (any distro)
+### Any Linux (Universal Installer)
 ```bash
 chmod +x install.sh
 ./install.sh
 ```
 
-### From source
+### From Source (No Install)
 ```bash
-cd /home/zain/wine-plus
-python3 -m wine_plus /path/to/game.exe
-# or
 ./wine /path/to/game.exe
+./wine --gui
 ```
 
-## Usage Examples
+### Package Managers
+- **RPM:** `sudo rpm -i wine-plus-*.rpm`
+- **DEB:** `sudo dpkg -i wine-plus_*.deb`
+- **Arch:** `cd packaging/arch && makepkg -si`
+- **AppImage:** `chmod +x wine-plus-x86_64.AppImage && ./wine-plus-x86_64.AppImage`
 
-```bash
-# Launch an .exe immediately (no GUI)
-wine+ /home/zain/Block City.exe
+---
 
-# Launch with a specific backend
-wine+ --no-gui --backend proton /home/zain/Block City.exe
-
-# Launch detached (background)
-wine+ --no-gui --detach /home/zain/Block City.exe
-
-# Launch one exe under ALL emulators combined
-wine+ --gui   # Then check "Run this ONE .exe under ALL emulators" → Run
-
-# Pretend as Steam Proton
-wine+ --gui   # Then check "Pretend as Steam Proton" → Run
-
-# List detected backends
-wine+ --list-backends
-
-# List bottles
-wine+ --list-bottles
-```
-
-## How "Open with" works
-
-1. Run `./install.sh` (sets wine+ as the default `.exe` handler)
-2. Right-click any `.exe` in your file manager
-3. Select **Open with ▸ wine+**
-4. The `.exe` launches immediately — no GUI, no clicking
-
-## Project Structure
+## 📁 Files After Extraction
 
 ```
 wine-plus/
-├── wine                      # Launcher executable
-├── install.sh                # Universal installer
-├── README.md                 # This file
-├── make_icon.py              # 🍷 Wine emoji icon generator
-├── wine_plus/                # Python module
-│   ├── app.py                # GTK4 GUI + CLI entry point
-│   ├── backends.py           # Wine / Proton / UMU detection & launching
-│   ├── store.py              # Runtime store (parallel downloads)
-│   ├── bottles.py            # Isolated Wine prefixes (bottles)
-│   ├── apps.py               # Installed app registration
-│   ├── config.py             # Persistent settings
-│   ├── desktop.py            # .desktop + MIME integration
-│   └── umu-run               # Bundled UMU wrapper
-├── packaging/
-│   ├── appdir/               # AppImage source
-│   ├── arch/PKGBUILD         # Arch Linux package
-│   ├── deb/                  # DEB package
-│   ├── rpm/wine-plus.spec    # RPM package spec
-│   ├── desktop/wine-plus.desktop
-│   └── icons/                # Wine emoji icons (16×16 → 512×512)
-└── .github/workflows/        # Auto-builds AppImage, RPM, DEB on tag push
+├── wine                    # Launcher (run .exe files with this)
+├── install.sh              # Universal installer
+├── README.md               # This file
+├── make_icon.py            # Wine emoji icon generator
+├── wine_plus/              # Application code
+│   ├── app.py              # GUI + CLI entry point
+│   ├── backends.py         # Wine/Proton/UMU detection & launch
+│   ├── store.py            # Runtime store (parallel downloads)
+│   ├── bottles.py          # Isolated Wine prefixes
+│   ├── apps.py             # Installed app registration
+│   ├── config.py           # Persistent settings
+│   ├── desktop.py          # .desktop + MIME integration
+│   ├── fast_downloader.py  # Multi-connection fast downloads
+│   ├── windows_components.py # DirectX/VC++ DLL installer
+│   └── umu-run             # Bundled UMU wrapper
+├── packaging/              # Build files (AppImage, RPM, DEB, Arch)
+└── .github/workflows/      # Auto-builds on GitHub release
 ```
 
-## Requirements
-
-- Python 3 with PyGObject (GTK4)
-- One of: `wine`, `proton`, `umu-run` (or install via the store)
-- Linux desktop (GNOME, KDE, XFCE, etc.)
 ---
 
-**wine+** — Launch Windows `.exe` apps on Linux with Wine, Proton, or UMU. One exe, one click.
+## 🎮 Usage Examples
+
+```bash
+# Launch an .exe immediately (no GUI)
+./wine /home/zain/Block City.exe
+
+# Launch with a specific backend
+./wine --no-gui --backend proton /home/zain/game.exe
+
+# Download all runtimes + components
+./wine downloadall
+
+# Open GUI (Store + Launcher)
+./wine --gui
+
+# List detected backends
+./wine --list-backends
+
+# List bottles
+./wine --list-bottles
+```
+
+---
+
+## 🍷 Microsoft Components (No Wine Installer Needed)
+
+DirectX 9.0c and Visual C++ DLLs are downloaded directly and placed into your Wine prefix:
+
+- `~/.wineplus/default/drive_c/windows/system32/`
+
+No `winetricks` or Windows installer required for DirectX/VC++.
+
+---
+
+## 📄 License
+
+MIT
+
+---
+
+**wine+** — Launch Windows `.exe` apps on Linux. One exe, one click.
